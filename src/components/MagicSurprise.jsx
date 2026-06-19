@@ -147,13 +147,13 @@ export const MagicSurprise = () => {
               </h2>
               
               <p className="text-sm font-sans text-slate-500 mt-4 leading-relaxed max-w-md mx-auto">
-                  May your days be filled with warm retriever puppy wags, sunny running races, brave victories, and endless creative success!
+                  May your days be filled with warm puppy wags, sunny running races, brave victories, and endless creative success!
                 </p>
 
               <div className="flex items-center justify-center gap-2 mt-6">
                 <div className="w-2 h-2 rounded-full bg-themeGold animate-ping" />
                 <span className="text-xs text-slate-400 font-sans tracking-widest uppercase">
-                  Happy Birthday Sunshine
+                  Happy Birthday Shanmathi! ❤️ 
                 </span>
                 <div className="w-2 h-2 rounded-full bg-themeGold animate-ping" />
               </div>

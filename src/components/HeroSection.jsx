@@ -78,14 +78,14 @@ export const HeroSection = () => {
           className="flex flex-col items-center gap-1"
         >
           <motion.div
-            animate={{ scale: [1, 1.08, 1], boxShadow: ["0 0 30px 6px rgba(244,201,93,0.35)", "0 0 55px 14px rgba(244,201,93,0.65)", "0 0 30px 6px rgba(244,201,93,0.35)"] }}
+            animate={{ scale: [1, 1.08, 1], boxShadow: ["0 0 3px 6px rgba(244,201,93,0.35)", "0 0 55px 14px rgba(244,201,93,0.65)", "0 0 30px 6px rgba(244,201,93,0.35)"] }}
             transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
             className="inline-flex items-center justify-center"
           >
             <span
               className="font-extrabold font-serif select-none"
               style={{
-                fontSize: "clamp(4.5rem, 14vw, 8rem)",
+                fontSize: "clamp(5.5rem, 14vw, 8rem)",
                 lineHeight: 1,
                 background: "linear-gradient(135deg, #F4C95D 0%, #e24e93 60%, #F4C95D 100%)",
                 WebkitBackgroundClip: "text",

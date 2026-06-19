@@ -104,14 +104,14 @@ Your Person 💛`,
     "இனிய பிறந்தநாள் வாழ்த்துக்கள்! 🌸❤️"
   ],
 
-  // 8. Cinematic Video Section (uses local public video for easier deploy)
-  // Recommended: keep the file in `public/videos/1016.mp4`
-  videoUrl: "/videos/1016.mp4",
+  // 8. Cinematic Video Section
+  // The private video URL is loaded from `/api/video-url` at runtime.
+  videoUrl: "",
   videoPoster: "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&q=80&w=1200",
   videos: [
     {
       id: 1,
-      url: "/videos/VID_20260612_202612.mp4",
+      url: "",
       poster: "/photos/Picsart_26-06-07_09-09-35-295.jpg",
     },
   ],

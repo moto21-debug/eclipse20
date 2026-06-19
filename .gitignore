@@ -11,6 +11,11 @@ node_modules
 dist
 dist-ssr
 *.local
+.env
+
+# Private media should not be pushed to GitHub.
+public/videos/*
+!public/videos/.gitkeep
 
 # Editor directories and files
 .vscode/*

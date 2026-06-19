@@ -1,20 +1,32 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Lock, Check, Heart, Mail } from "lucide-react";
-import { CONFIG } from "../config";
+import { Check, Heart, Mail } from "lucide-react";
 
 export const PasswordGate = ({ onAccessGranted }) => {
   const [nickname, setNickname] = useState("");
   const [error, setError] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const inputVal = nickname.trim().toLowerCase();
-    const targetNickname = CONFIG.nickname.toLowerCase();
+    const inputVal = nickname.trim();
 
-    // Only the configured nickname can unlock the story.
-    if (inputVal === targetNickname) {
+    try {
+      setIsSubmitting(true);
+      const response = await fetch("/api/auth", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({ password: inputVal }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Invalid password");
+      }
+
       setIsSuccess(true);
       setError(false);
       
@@ -22,11 +34,13 @@ export const PasswordGate = ({ onAccessGranted }) => {
       setTimeout(() => {
         onAccessGranted();
       }, 1500);
-    } else {
+    } catch {
       setError(true);
       setNickname("");
       // Clear error after animation
       setTimeout(() => setError(false), 2000);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -115,7 +129,7 @@ export const PasswordGate = ({ onAccessGranted }) => {
                   value={nickname}
                   onChange={(e) => setNickname(e.target.value)}
                   placeholder="Hint: Your special code/nickname..."
-                  disabled={isSuccess}
+                  disabled={isSuccess || isSubmitting}
                   className={`w-full bg-white/80 border ${
                     error 
                       ? "border-red-400 focus:ring-red-300" 
@@ -145,7 +159,7 @@ export const PasswordGate = ({ onAccessGranted }) => {
             <motion.button
               whileHover={{ scale: isSuccess ? 1 : 1.03 }}
               whileTap={{ scale: isSuccess ? 1 : 0.98 }}
-              disabled={isSuccess}
+              disabled={isSuccess || isSubmitting}
               type="submit"
               className={`w-full py-4 rounded-2xl font-bold font-sans tracking-wider uppercase transition-all duration-300 shadow-md ${
                 isSuccess
@@ -158,6 +172,8 @@ export const PasswordGate = ({ onAccessGranted }) => {
                   <Heart className="w-5 h-5 fill-current animate-ping" />
                   ✨ Access Granted ✨
                 </span>
+              ) : isSubmitting ? (
+                "Checking..."
               ) : (
                 "Open Envelope"
               )}

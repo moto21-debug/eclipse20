@@ -1,12 +1,14 @@
 import React, { useRef, useState, useEffect } from "react";
 import { motion, AnimatePresence, useInView } from "framer-motion";
-import { Play, Pause, Volume2, VolumeX, Maximize2 } from "lucide-react";
+import { Play, Pause, Volume2, VolumeX, Maximize2, Lock } from "lucide-react";
 import { CONFIG } from "../config";
 
 const video = CONFIG.videos?.[0] ?? {
   url: CONFIG.videoUrl,
   poster: CONFIG.videoPoster,
 };
+
+const SIGNED_VIDEO_URL_ENDPOINT = "/api/video-url";
 
 // ─── Floating sparkle particles around video ─────────────────────────────────
 const FloatingOrbs = () => (
@@ -143,7 +145,58 @@ export const VideoSection = () => {
   const [isMuted,   setIsMuted]     = useState(false);
   const [showCtrl,  setShowCtrl]    = useState(false);
   const [revealed,  setRevealed]    = useState(false);
+  const [signedVideoUrl, setSignedVideoUrl] = useState("");
+  const [isVideoLoading, setIsVideoLoading] = useState(false);
+  const [videoError, setVideoError] = useState("");
   const hideTimer = useRef(null);
+  const signedUrlRequestedRef = useRef(false);
+
+  useEffect(() => {
+    if (!inView || signedVideoUrl || signedUrlRequestedRef.current) return;
+
+    const controller = new AbortController();
+    signedUrlRequestedRef.current = true;
+
+    const loadSignedVideoUrl = async () => {
+      setIsVideoLoading(true);
+      setVideoError("");
+
+      try {
+        const response = await fetch(SIGNED_VIDEO_URL_ENDPOINT, {
+          method: "GET",
+          signal: controller.signal,
+          headers: {
+            Accept: "application/json",
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error("Unable to load private video.");
+        }
+
+        const data = await response.json();
+
+        if (!data.url) {
+          throw new Error("The video URL response was empty.");
+        }
+
+        setSignedVideoUrl(data.url);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          signedUrlRequestedRef.current = false;
+          setVideoError("Private video could not be loaded.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsVideoLoading(false);
+        }
+      }
+    };
+
+    loadSignedVideoUrl();
+
+    return () => controller.abort();
+  }, [inView, signedVideoUrl]);
 
   // Auto-pause when scrolled out of view
   useEffect(() => {
@@ -153,11 +206,25 @@ export const VideoSection = () => {
     }
   }, [inView]);
 
-  const togglePlay = () => {
+  const togglePlay = async () => {
     const v = videoRef.current;
-    if (!v) return;
-    if (isPlaying) { v.pause(); setIsPlaying(false); }
-    else           { v.play().catch(() => {}); setIsPlaying(true); setRevealed(true); }
+    if (!v || !signedVideoUrl) return;
+
+    if (isPlaying) {
+      v.pause();
+      setIsPlaying(false);
+      return;
+    }
+
+    try {
+      setVideoError("");
+      await v.play();
+      setIsPlaying(true);
+      setRevealed(true);
+    } catch {
+      setIsPlaying(false);
+      setVideoError("The browser could not play this video. Check the R2 CORS settings and file format.");
+    }
   };
 
   const toggleMute = () => {
@@ -249,21 +316,42 @@ export const VideoSection = () => {
           >
             {/* Aspect ratio shell */}
             <div className="relative aspect-[9/16]">
-              <video
-                ref={videoRef}
-                src={video.url}
-                poster={video.poster}
-                className="w-full h-full object-contain bg-black"
-                playsInline
-                preload="metadata"
-                onPlay={() => setIsPlaying(true)}
-                onPause={() => setIsPlaying(false)}
-                onEnded={() => setIsPlaying(false)}
-              />
+              {signedVideoUrl ? (
+                <video
+                  key={signedVideoUrl}
+                  ref={videoRef}
+                  src={signedVideoUrl}
+                  poster={video.poster}
+                  className="w-full h-full object-contain bg-black"
+                  playsInline
+                  preload="auto"
+                  controlsList="nodownload"
+                  disablePictureInPicture
+                  onContextMenu={(event) => event.preventDefault()}
+                  onLoadedMetadata={() => setVideoError("")}
+                  onPlay={() => setIsPlaying(true)}
+                  onPause={() => setIsPlaying(false)}
+                  onEnded={() => setIsPlaying(false)}
+                  onError={() => {
+                    setIsPlaying(false);
+                    setVideoError("Private video could not be loaded from R2. Check CORS and that surprise.mp4 exists.");
+                  }}
+                />
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center gap-4 bg-slate-950 px-8 text-center text-white">
+                  <Lock className="h-10 w-10 text-themeGold" />
+                  <p className="text-sm font-semibold uppercase tracking-widest text-white/60">
+                    {isVideoLoading ? "Loading private video" : "Private video unavailable"}
+                  </p>
+                  <p className="text-sm leading-6 text-white/70">
+                    {videoError || "Preparing a temporary secure video link."}
+                  </p>
+                </div>
+              )}
 
               {/* Centre play overlay — shows when paused */}
               <AnimatePresence>
-                {!isPlaying && (
+                {signedVideoUrl && !isPlaying && (
                   <motion.div
                     key="play-overlay"
                     initial={{ opacity: 0 }}
@@ -295,13 +383,23 @@ export const VideoSection = () => {
                         Tap to play 🎬
                       </motion.p>
                     )}
+
+                    {videoError && (
+                      <motion.p
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="max-w-xs px-4 text-center text-xs font-medium leading-5 text-red-100"
+                      >
+                        {videoError}
+                      </motion.p>
+                    )}
                   </motion.div>
                 )}
               </AnimatePresence>
 
               {/* Custom controls — fade in on hover/touch */}
               <AnimatePresence>
-                {(showCtrl || isPlaying) && (
+                {signedVideoUrl && (showCtrl || isPlaying) && (
                   <ControlBar
                     videoEl={videoRef.current}
                     isPlaying={isPlaying}
